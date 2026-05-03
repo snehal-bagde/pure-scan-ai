@@ -1,0 +1,26 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install system dependencies for OCR and DB
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    libpq-dev \
+    libgomp1 \
+    libgl1 \
+    libglib2.0-0 \
+    tesseract-ocr \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Install PaddleOCR, PaddlePaddle and pytesseract (for fallback)
+# Using standard versions for stability
+RUN pip install --no-cache-dir paddleocr paddlepaddle pytesseract
+
+COPY . .
+
+# PaddleOCR downloads models to ~/.paddlex on first run. 
+# We'll run as root for now to ensure model directory creation works smoothly in the container.
+CMD ["python", "-m", "workers.ocr_worker"]
